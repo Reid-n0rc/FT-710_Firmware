@@ -1,0 +1,69 @@
+{
+  "module": "DISPLAY",
+  "version": "V01-08",
+  "image": "build/FT-710_DISPLAY_V0108.bin",
+  "sha256": "65a9b65479f0551cde1a68dabf7ac305a555f144be26b6426362d81d4ded77bb",
+  "link_base": "0x20100000",
+  "note": "Regions of the stock image that a patch must leave byte-identical. Ranges are [start, end), runtime addresses; file offset = address - link_base. Function ranges are the Ghidra bodies from decomp/display/functions.tsv; a literal pool that follows a body is covered only where the next region or the range itself includes it.",
+  "regions": [
+    {
+      "start": "0x20100000",
+      "end": "0x20100158",
+      "what": "Exception vectors, Reset_Handler (0x2010002C) and reset_in_ram (0x20100080): the copy to RAM and the MMU set-up that every boot runs, as loader and as application",
+      "evidence": "docs/memory-maps.md, DISPLAY, Boot flow"
+    },
+    {
+      "start": "0x20100ABC",
+      "end": "0x20100BA8",
+      "what": "boot_select_bank: the loader's bank choice (flag words at 0x183E0000 / 0x183F0000, jump to 0x18400000 / 0x18A00000) and the loader-ran marker in SPIBSC1 reg 0x3FEFB018",
+      "evidence": "docs/memory-maps.md, DISPLAY, Dual-bank boot"
+    },
+    {
+      "start": "0x20103DD0",
+      "end": "0x20103F44",
+      "what": "spiflash_write (0x20103DD0, write and verify) and spiflash_erase (0x20103E74, 64 KiB blocks): the only path to the SPI flash that the updater uses",
+      "evidence": "docs/code/display/update.md section 6"
+    },
+    {
+      "start": "0x20104968",
+      "end": "0x20105060",
+      "what": "SPIBSC0 flash driver, as one conservative range: spibsc_enter_spi_mode 0x20104968, spibsc_exit_spi_mode 0x20104A08, sflash_erase_block 0x20104B20, sflash_page_program 0x20104BD8, sflash_dev_write 0x20104F34, and the functions between them",
+      "evidence": "docs/code/display/update.md section 6 and 'SPI flash driver on SPIBSC0'"
+    },
+    {
+      "start": "0x20110F0C",
+      "end": "0x20111064",
+      "what": "loader_selfinstall: erases flash 0..0x340000 and both bank flags when 0xFCFF400C holds 0xAABBCCDD",
+      "evidence": "docs/code/display/update.md section 6, loader_selfinstall"
+    },
+    {
+      "start": "0x20116C4C",
+      "end": "0x20116CB0",
+      "what": "bootinfo_load: reads the running bank (1, 2, or 0xBBBB in loader mode) that the self-update uses to pick its target",
+      "evidence": "docs/code/display/update.md section 6, Write sequence"
+    },
+    {
+      "start": "0x201607E8",
+      "end": "0x20160BF0",
+      "what": "fwobj_display_run: the DISPLAY self-update (erase target flag, write the other bank, write its flag, erase the old flag)",
+      "evidence": "docs/code/display/update.md section 6, Write sequence"
+    }
+  ],
+  "flash_regions": [
+    { "start": "0x000000", "end": "0x340000", "what": "boot loader (this image in its loader role)", "evidence": "docs/code/display/update.md section 6, Flash layout" },
+    { "start": "0x3C0000", "end": "0x3D0000", "what": "loader flag block (written only by a loader-mode update)", "evidence": "same" },
+    { "start": "0x3E0000", "end": "0x3F0000", "what": "bank 1 flag block", "evidence": "same" },
+    { "start": "0x3F0000", "end": "0x400000", "what": "bank 2 flag block", "evidence": "same" }
+  ],
+  "runtime_rules": [
+    "Do not write SPIBSC1 reg 0x3FEFB018 (the loader-ran marker that boot_select_bank tests).",
+    "Do not write 0xAABBCCDD to 0xFCFF400C: it makes loader_selfinstall erase the loader and disable both banks.",
+    "Do not change the layout of the 0x60-byte boot-info block at 0x20000000 (magic 0xBBBB, bank table).",
+    "Do not call spiflash_erase or spiflash_write on flash offsets below 0x400000 (loader and flag blocks) outside the stock update path.",
+    "Keep the flag record format {0x11111111, length, 0, 0, ~CRC-32}: boot_select_bank accepts a bank on the first two words alone, with no CRC check at boot."
+  ],
+  "open": [
+    "Function ranges end at the Ghidra body; the literal pools behind boot_select_bank, loader_selfinstall and fwobj_display_run are not listed separately.",
+    "The key-6 maintenance mode and the loader's own update screen are recovery paths whose code is not listed here yet."
+  ]
+}
