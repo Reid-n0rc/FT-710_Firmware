@@ -145,6 +145,7 @@ output; then the diff (`<out>/decomp.diff`) shows by how much.
 | [docs/guide/](guide/README.md) | the illustrated guide: the whole radio in plain language, 8 chapters + glossary |
 | [docs/code/system.md](code/system.md) | system reference: block diagrams, inter-CPU protocols, power-on, update, CAT, tuning, TX and scope flows; §8 lists the contradictions and open questions |
 | `docs/code/{main,display,ifdsp,sdr}/` | one README per image plus one page per subsystem, with function tables and figures |
+| [analysis.md](analysis.md) | quick reference for asking a question: which program, headless point queries, offline emulators |
 | [hardware.md](hardware.md), [memory-maps.md](memory-maps.md), [sfl-format.md](sfl-format.md) | boards and chips (from the service manual), memory maps per image, the firmware file format |
 | [cat-commands.md](cat-commands.md), [cat-commands-primary.md](cat-commands-primary.md) | every CAT command the firmware accepts, documented or not, with handlers and risk |
 | [custom-firmware.md](custom-firmware.md), [patches/](patches/README.md) | what it would take to run your own code, and the first (unflashed) patches |

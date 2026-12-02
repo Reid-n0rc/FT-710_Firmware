@@ -136,6 +136,20 @@ flowchart LR
   flag is valid, and the loader jumps to it before any key check and without a CRC check [fact, T11a/T11c]. A DISPLAY image
   that crashes early can therefore only be recovered over J6003 (rewrite or erase the bank flags) [inference].
 
+### Protected regions
+
+Code and flash areas that boot, bank selection, the updater and the flash driver depend on. A patch must leave them
+byte-identical unless the change is the point of the patch and the owner has approved it.
+
+| Image | Baseline | Regions | Check |
+|---|---|---|---|
+| DISPLAY V01-08 | [baselines/DISPLAY_V0108_protected.json](baselines/DISPLAY_V0108_protected.json) | 7 code ranges (4,212 bytes): vectors and reset path, `boot_select_bank`, `spiflash_write`/`spiflash_erase`, the SPIBSC0 flash driver, `loader_selfinstall`, `bootinfo_load`, `fwobj_display_run`; 4 flash areas (loader and the three flag blocks); 5 runtime rules | `python3 -I tools/protected_check.py docs/baselines/DISPLAY_V0108_protected.json build/FT-710_DISPLAY_V0108.bin <candidate.bin>` |
+
+Each entry cites the page that documents it. The check compares bytes only, so a pass is necessary, not sufficient: a
+patch can still break a protected function from outside it. MAIN, IFDSP and SDR have no baseline yet. MAIN's serial
+boot mode is in the RX651's ROM and DISPLAY drives it ([update paths](#update-and-recovery-paths)), so the DISPLAY list
+comes first. The idea is from the FTX-1 project's `protected.json` (AGENTS.md, "External references").
+
 ### Debug adapters per recovery path
 
 | Header | Board / CPU | Pins [fact, hardware.md / parts list p35] | Adapter | Use |
